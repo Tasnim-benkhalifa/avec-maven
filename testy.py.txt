@@ -1,0 +1,101 @@
+import json
+from datetime import datetime
+import os
+
+
+class Task:
+    def __init__(self, title, description):
+        self.title = title
+        self.description = description
+        self.created_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    def to_dict(self):
+        return {
+            "title": self.title,
+            "description": self.description,
+            "created_at": self.created_at
+        }
+
+
+class TaskManager:
+    def __init__(self, filename="tasks.json"):
+        self.filename = filename
+        self.tasks = self.load_tasks()
+
+    def load_tasks(self):
+        if not os.path.exists(self.filename):
+            return []
+
+        with open(self.filename, "r", encoding="utf-8") as file:
+            try:
+                return json.load(file)
+            except json.JSONDecodeError:
+                return []
+
+    def save_tasks(self):
+        with open(self.filename, "w", encoding="utf-8") as file:
+            json.dump(self.tasks, file, indent=4)
+
+    def add_task(self, title, description):
+        task = Task(title, description)
+        self.tasks.append(task.to_dict())
+        self.save_tasks()
+        print(f"✔️ Tâche '{title}' ajoutée.")
+
+    def list_tasks(self):
+        if not self.tasks:
+            print("Aucune tâche enregistrée.")
+            return
+
+        print("\n===== LISTE DES TÂCHES =====")
+        for i, task in enumerate(self.tasks, start=1):
+            print(f"{i}. {task['title']} – créé le {task['created_at']}")
+            print(f"   ➤ {task['description']}\n")
+
+    def delete_task(self, index):
+        try:
+            removed = self.tasks.pop(index - 1)
+            self.save_tasks()
+            print(f"❌ Tâche '{removed['title']}' supprimée.")
+        except IndexError:
+            print("⚠️ Index invalide !")
+
+
+def main():
+    manager = TaskManager()
+
+    while True:
+        print("\n=== MENU ===")
+        print("1. Ajouter une tâche")
+        print("2. Liste des tâches")
+        print("3. Supprimer une tâche")
+        print("4. Quitter")
+
+        choice = input("Choisissez une option : ")
+
+        if choice == "1":
+            title = input("Titre : ")
+            description = input("Description : ")
+            manager.add_task(title, description)
+
+        elif choice == "2":
+            manager.list_tasks()
+
+        elif choice == "3":
+            manager.list_tasks()
+            try:
+                index = int(input("Numéro de la tâche à supprimer : "))
+                manager.delete_task(index)
+            except ValueError:
+                print("⚠️ Merci d’entrer un nombre valide.")
+
+        elif choice == "4":
+            print("👋 Au revoir !")
+            break
+
+        else:
+            print("⚠️ Choix invalide !")
+
+
+if __name__ == "__main__":
+    main()
